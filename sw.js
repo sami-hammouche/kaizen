@@ -1,7 +1,7 @@
 // Kaizen web service worker: lets the app open from the home screen, even offline
 // (shows the last version of the page; live data still needs the network).
 // Network first for the site's own files, never touches the relay (Supabase) or other sites.
-const CACHE = 'kaizen-web-v1';
+const CACHE = 'kaizen-web-v2';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/main.js', 'js/views.js', 'js/api.js', 'js/util.js', 'js/config.js', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

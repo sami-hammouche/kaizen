@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaizen 改善 – Démo</title>
+  <meta name="theme-color" content="#f4ecdf">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .demo-flag { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 30; background: var(--warn); color: #000;
+      font-size: 12px; font-weight: 700; padding: 3px 12px; border-radius: 0 0 10px 10px; }
+  </style>
+</head>
+<body>
+  <div class="demo-flag">DÉMO · données fictives</div>
+  <div id="mount"></div>
+  <script type="module">
+    // Demo: the real site with a fake relay, a signed-in demo account and a fake PC
+    // that runs every order after 2 seconds. Nothing is sent anywhere.
+    import { makeFake } from './tests/fake-supabase.js';
+
+    const { client, helpers } = makeFake();
+    window.__kaizenClient = client;
+    const EMAIL = 'demo@kaizen.fr';
+    await client.auth.signUp({ email: EMAIL, password: 'demo1234' });
+    helpers.confirm(EMAIL);
+    await client.auth.signInWithPassword({ email: EMAIL, password: 'demo1234' });
+
+    const tile = (bg, e) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="310" height="430"><rect width="100%" height="100%" fill="${bg}"/><text x="155" y="245" font-size="130" text-anchor="middle">${e}</text></svg>`);
+    const N = Date.now();
+    const data = {
+      api: 7, at: N, me: { login: 'demo_vendeur' }, itemsAt: N - 4 * 60000, running: false,
+      state: { queue: [], current: null, todayCount: 12, offersToday: 4, messagesToday: 6, lastError: null },
+      settings: {
+        dailyLimit: 40, minDelay: 60, maxDelay: 180, oldListing: 'hide',
+        schedule: { enabled: true, times: ['12:30', '18:30', '21:00'], days: [1, 2, 3, 4, 5, 6, 0], count: 5, strategy: 'oldest' },
+        offers: { auto: true, percent: 10, maxPerDay: 20, mode: 'tiers', tiers: [{ upTo: 30, percent: 5 }, { upTo: 80, percent: 10 }, { upTo: null, percent: 15 }] },
+        autoMsg: { enabled: true, minRating: 4, minAgeMin: 10, templates: ['Bonjour ! Merci pour le favori sur « {titre} » 😊 Il est toujours dispo à {prix} !', 'Hello ! « {titre} » te plaît ? Je peux te faire un petit geste 🙌'] },
+        priceDrop: { enabled: false, percent: 5, everyDays: 7, minPrice: 5, keepCost: true },
+        afterSale: { thanks: true, thanksTexts: ['Merci pour ton achat ! 🙏 « {titre} » part très vite.'], rate: false, rateComment: 'Acheteur au top ⭐' },
+      },
+      items: [
+        ['Veste en jean vintage Levi\'s – M', 45, 312, 58, '#2f4f7f', '🧥'], ['Sneakers Nike Air Max 90 – 42', 79, 540, 96, '#ddd', '👟'],
+        ['Pull en laine côtelé – S', 25, 128, 21, '#b5651d', '🧶'], ['Robe d\'été fleurie – 38', 19, 204, 33, '#f4a7b9', '👗'],
+        ['Doudoune The North Face – L', 120, 610, 141, '#1d1d1f', '🧥'], ['Sac à main en cuir camel', 60, 287, 47, '#c19a6b', '👜'],
+        ['Jean droit taille haute – 36', 22, 98, 12, '#4a6fa5', '👖'], ['Chemise en lin – L', 30, 156, 27, '#e9e4d8', '👔'],
+        ['Casquette New Era', 15, 76, 9, '#222', '🧢'],
+      ].map(([title, amount, views, favourites, bg, e], i) => ({ id: 100 + i, title, price: { amount, currency: 'EUR' }, photo: tile(bg, e), views, favourites, sold: i === 8, hidden: i === 7, reserved: false })),
+      favCount: { 104: 3, 101: 2 },
+      stats: { days: Array.from({ length: 21 }, (_, k) => ({ date: new Date(N - (20 - k) * 864e5).toLocaleDateString('sv'), views: 2100 + k * 37 + (k % 3) * 25, favs: 410 + k * 9 + (k % 4) * 5 })) },
+      orders: [['Doudoune Moncler – M', 210, 'Commande finalisée', 'completed', 2], ['Sneakers Adidas Samba', 65, 'Expédié', 'waiting', 1], ['Robe satinée', 28, 'Commande finalisée', 'completed', 5], ['Pull Ralph Lauren', 32, 'Remboursement effectué', 'failed', 14]]
+        .map(([title, price, status, userStatus, d], i) => ({ tx: 500 + i, title, price, status, userStatus, date: N - d * 864e5, photo: tile('#333', '🛍️') })),
+      costs: { t500: 120, t501: 30, t502: 8 },
+      history: [
+        { ts: N - 6e5, ok: true, kind: 'sale', title: 'Sneakers Adidas Samba', price: 65 },
+        { ts: N - 15e5, ok: true, title: 'Veste en jean vintage Levi\'s – M', oldListing: 'hide' },
+        { ts: N - 24e5, ok: true, kind: 'messages', title: 'Doudoune The North Face – L', count: 2 },
+        { ts: N - 36e5, ok: true, kind: 'offer', title: 'Sneakers Nike Air Max 90 – 42', price: 71.1 },
+      ],
+      jobs: [{ id: 'j1', title: 'Doudoune The North Face – L', at: N + 3 * 36e5, status: 'scheduled', done: {}, recipients: 2 }],
+    };
+    helpers.pushSnapshot(EMAIL, data);
+
+    // Fake PC: runs the orders, updates the state like the real extension would.
+    setInterval(() => {
+      for (const c of helpers.db.commands.filter((x) => x.status === 'pending')) {
+        if (c.action === 'saveSettings') {
+          for (const [k, v] of Object.entries(c.args.settings)) data.settings[k] = typeof v === 'object' && !Array.isArray(v) ? { ...data.settings[k], ...v } : v;
+        }
+        if (c.action === 'enqueue') data.state.todayCount += c.args.ids.length;
+        if (c.action === 'bulk' && c.args.action === 'setHidden') c.args.ops.forEach((o) => { const it = data.items.find((i) => i.id === o.id); if (it) it.hidden = o.hidden; });
+        if (c.action === 'bulk' && c.args.action === 'setPrice') c.args.ops.forEach((o) => { const it = data.items.find((i) => i.id === o.id); if (it) it.price.amount = o.price; });
+        if (c.action === 'cancelJob') data.jobs = data.jobs.map((j) => (j.id === c.args.id ? { ...j, status: 'cancelled' } : j));
+      }
+      if (helpers.db.commands.some((x) => x.status === 'pending')) {
+        setTimeout(() => {
+          helpers.runCommands();
+          data.itemsAt = Date.now();
+          helpers.pushSnapshot(EMAIL, data);
+        }, 1500);
+      } else if (Date.now() - lastBeat > 30000) {
+        lastBeat = Date.now();
+        helpers.pushSnapshot(EMAIL, data); // "PC on" heartbeat, like the real extension
+      }
+    }, 2000);
+    let lastBeat = Date.now();
+
+    const html = await (await fetch('index.html')).text();
+    document.getElementById('mount').innerHTML = html.match(/<body>([\s\S]*)<\/body>/)[1].replace(/<script[\s\S]*?<\/script>/g, '');
+    await import('./js/main.js');
+  </script>
+</body>
+</html>

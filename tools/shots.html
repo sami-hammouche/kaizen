@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaizen · captures</title>
+<link rel="stylesheet" href="../css/app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<div id="mount"></div>
+<script type="module">
+// Takes screenshots of the real site (demo data) at phone / tablet / desktop widths
+// and sends them to a local server (POST /__shot/<name>.png). Dev tool only.
+import { makeFake } from '../tests/fake-supabase.js';
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+try { localStorage.clear(); } catch {}
+const { client, helpers } = makeFake();
+window.__kaizenClient = client;
+const EMAIL = 'demo@kaizen.fr';
+await client.auth.signUp({ email: EMAIL, password: 'demo1234' });
+helpers.confirm(EMAIL);
+
+const tile = (bg, e) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="310" height="430"><rect width="100%" height="100%" fill="${bg}"/><text x="155" y="245" font-size="130" text-anchor="middle">${e}</text></svg>`);
+const N = Date.now();
+const data = {
+  api: 7, at: N, me: { login: 'demo_vendeur' }, itemsAt: N - 240000, running: false,
+  state: { queue: [], current: null, todayCount: 12, offersToday: 4, messagesToday: 6 },
+  settings: { dailyLimit: 40, minDelay: 60, maxDelay: 180, oldListing: 'hide',
+    schedule: { enabled: true, times: ['12:30', '18:30', '21:00'], days: [1, 2, 3, 4, 5, 6, 0], count: 5, strategy: 'oldest' },
+    offers: { auto: true, percent: 10, maxPerDay: 20, mode: 'tiers', tiers: [{ upTo: 30, percent: 5 }, { upTo: 80, percent: 10 }, { upTo: null, percent: 15 }] },
+    autoMsg: { enabled: true, minRating: 4, minAgeMin: 10, templates: ['Bonjour ! Merci pour le favori sur « {titre} » 😊', 'Hello ! Je peux te faire un petit geste 🙌'] },
+    priceDrop: { enabled: false, percent: 5, everyDays: 7, minPrice: 5, keepCost: true },
+    afterSale: { thanks: true, thanksTexts: ['Merci pour ton achat ! 🙏'], rate: false, rateComment: 'Top ⭐' } },
+  items: [['Veste en jean Levi\'s – M', 45, '#2f4f7f', '🧥'], ['Sneakers Nike Air Max – 42', 79, '#ddd', '👟'], ['Pull en laine – S', 25, '#b5651d', '🧶'], ['Robe d\'été – 38', 19, '#f4a7b9', '👗'], ['Doudoune TNF – L', 120, '#1d1d1f', '🧥'], ['Sac en cuir camel', 60, '#c19a6b', '👜'], ['Jean taille haute', 22, '#4a6fa5', '👖'], ['Chemise en lin – L', 30, '#e9e4d8', '👔']]
+    .map(([title, amount, bg, e], i) => ({ id: 100 + i, title, price: { amount, currency: 'EUR' }, photo: tile(bg, e), views: 50 + i * 37, favourites: 5 + i * 7, sold: false, hidden: i === 7, reserved: false })),
+  favCount: { 104: 3 },
+  stats: { days: Array.from({ length: 21 }, (_, k) => ({ date: new Date(N - (20 - k) * 864e5).toLocaleDateString('sv'), views: 2100 + k * 37 + (k % 3) * 25, favs: 410 + k * 9 + (k % 4) * 5 })) },
+  orders: [['Doudoune Moncler', 210, 'Commande finalisée', 'completed', 2], ['Sneakers Samba', 65, 'Expédié', 'waiting', 1], ['Pull Ralph Lauren', 32, 'Remboursement effectué', 'failed', 14]].map(([title, price, status, userStatus, d], i) => ({ tx: 500 + i, title, price, status, userStatus, date: N - d * 864e5, photo: tile('#c19a6b', '🛍️') })),
+  costs: { t500: 120 },
+  history: [{ ts: N - 6e5, ok: true, kind: 'sale', title: 'Sneakers Samba', price: 65 }, { ts: N - 15e5, ok: true, title: 'Veste en jean Levi\'s – M', oldListing: 'hide' }],
+  jobs: [],
+};
+
+const html = await (await fetch('../index.html')).text();
+document.getElementById('mount').innerHTML = html.match(/<body>([\s\S]*)<\/body>/)[1].replace(/<script[\s\S]*?<\/script>/g, '').replace(/src="icons\//g, 'src="../icons/');
+const main = await import('../js/main.js');
+await wait(400);
+
+async function shot(name, width, height) {
+  const canvas = await html2canvas(document.body, { windowWidth: width, windowHeight: height, width, height, x: 0, y: 0, scale: 1, backgroundColor: '#f4ecdf' });
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  await fetch('/__shot/' + name + '.png', { method: 'POST', body: blob });
+}
+
+// Public page (signed out)
+for (const [n, w, h] of [['1-connexion-tel', 390, 844], ['2-connexion-tablette', 820, 1100], ['3-connexion-pc', 1440, 900]]) await shot(n, w, h);
+
+// Signed in, with the demo PC connected
+await client.auth.signInWithPassword({ email: EMAIL, password: 'demo1234' });
+document.getElementById('authEmail').value = EMAIL;
+document.getElementById('authPass').value = 'demo1234';
+document.getElementById('authForm').dispatchEvent(new Event('submit', { cancelable: true }));
+await wait(400);
+helpers.pushSnapshot(EMAIL, data);
+await wait(300);
+for (const [view, n] of [['home', 'accueil'], ['items', 'annonces'], ['auto', 'auto'], ['sales', 'ventes']]) {
+  main.go(view);
+  await wait(300);
+  await shot(`4-${n}-tel`, 390, 844);
+  await shot(`5-${n}-pc`, 1440, 900);
+}
+await fetch('/__report', { method: 'POST', body: 'done' });
+</script>
+</body>
+</html>

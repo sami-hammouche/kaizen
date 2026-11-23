@@ -5,21 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kaizen 改善 – Pilote ton dressing Vinted</title>
   <meta name="description" content="Kaizen : republication, offres, messages, ventes et statistiques de ton dressing Vinted, pilotés depuis ton téléphone. Outil indépendant, non affilié à Vinted.">
-  <meta name="theme-color" content="#0b0b0d">
+  <meta name="theme-color" content="#f4ecdf">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <!-- Public page: presentation + sign in / sign up -->
   <section id="landing" class="landing" hidden>
-    <header class="brandbar"><img src="icons/icon-192.png" alt=""><span>KAIZEN</span><small>改善</small></header>
+    <header class="landing-top"><div class="brandbar"><img src="icons/icon-192.png" alt=""><span>KAIZEN</span><small>改善</small></div></header>
+    <div class="landing-grid">
     <div class="hero">
-      <h1>Pilote ton dressing Vinted<br>depuis ton téléphone.</h1>
-      <p>Republication automatique, offres et messages aux favoris, prix, ventes et statistiques. Ton PC fait le travail, tu suis tout d'où tu veux.</p>
+      <p class="kicker">Assistant revendeur pour Vinted</p>
+      <h1>Ton dressing Vinted,<br>piloté de partout.</h1>
+      <p>Republication automatique, offres et messages aux favoris, prix, ventes et statistiques. Ton ordinateur fait le travail, tu suis tout depuis ton téléphone, ta tablette ou n'importe quel PC.</p>
     </div>
 
     <div class="authcard card">
@@ -30,7 +32,7 @@
       <form id="authForm" autocomplete="on">
         <label>E-mail<input id="authEmail" type="email" required autocomplete="username"></label>
         <label>Mot de passe<input id="authPass" type="password" required minlength="6" autocomplete="current-password"></label>
-        <label class="check" id="termsRow" hidden><input id="authTerms" type="checkbox"> J'ai lu l'<a href="privacy.html" target="_blank">avertissement et la confidentialité</a></label>
+        <label class="check" id="termsRow" hidden><input id="authTerms" type="checkbox"><span>J'ai lu l'<a href="privacy.html" target="_blank">avertissement et la confidentialité</a></span></label>
         <button id="authBtn" class="primary big" type="submit">Se connecter</button>
         <button id="forgotBtn" class="link" type="button">Mot de passe oublié ?</button>
       </form>
@@ -38,19 +40,27 @@
       <p id="notConfigured" class="warn" hidden>Le site n'est pas encore relié à sa base de données (configuration en cours).</p>
     </div>
 
-    <div class="features">
-      <div class="card"><b>🔁 Republication</b><p>Tes annonces remontent toutes seules, aux heures où les acheteurs sont connectés.</p></div>
-      <div class="card"><b>💬 Favoris</b><p>Offres et messages automatiques aux personnes qui ont mis tes articles en favori.</p></div>
-      <div class="card"><b>📈 Ventes</b><p>Ventes, marges, statistiques et prix conseillés, au même endroit.</p></div>
-      <div class="card"><b>🔒 Ta connexion reste chez toi</b><p>Kaizen agit depuis ton navigateur : ton mot de passe Vinted n'est jamais envoyé ici.</p></div>
+    <div class="more-info">
+      <div class="features">
+        <div class="feature"><span class="ficon">🔁</span><b>Republication</b><p>Tes annonces remontent toutes seules, aux heures où les acheteurs sont connectés.</p></div>
+        <div class="feature"><span class="ficon">💬</span><b>Favoris</b><p>Offres et messages automatiques aux personnes qui ont mis tes articles en favori.</p></div>
+        <div class="feature"><span class="ficon">📈</span><b>Ventes</b><p>Ventes, marges, statistiques et prix conseillés, au même endroit.</p></div>
+        <div class="feature"><span class="ficon">🔒</span><b>Ta connexion reste chez toi</b><p>Kaizen agit depuis ton navigateur : ton mot de passe Vinted n'est jamais envoyé ici.</p></div>
+      </div>
+      <ol class="howto">
+        <li><b>Crée ton compte</b> ici.</li>
+        <li><b>Installe l'extension Kaizen</b> dans Chrome sur ton ordinateur.</li>
+        <li><b>Connecte-la</b> à ton compte.</li>
+        <li><b>Pilote tout</b> depuis ce site, sur n'importe quel appareil.</li>
+      </ol>
     </div>
-    <p class="howto"><b>Comment ça marche :</b> 1. crée ton compte · 2. installe l'extension Kaizen sur ton PC (Chrome) · 3. connecte-la à ton compte · 4. pilote tout depuis ce site, même sur téléphone.</p>
-    <p class="fineprint">Kaizen est un outil indépendant, non affilié à Vinted. L'automatisation est contraire aux conditions d'utilisation de Vinted : utilise-le avec des réglages prudents et à tes risques. <a href="privacy.html">Confidentialité</a></p>
+    </div>
+    <footer class="fineprint">Kaizen est un outil indépendant, non affilié à Vinted. L'automatisation est contraire aux conditions d'utilisation de Vinted : utilise-le avec des réglages prudents et à tes risques. · <a href="privacy.html">Confidentialité</a></footer>
   </section>
 
   <!-- Password recovery (opened from the e-mail link) -->
-  <section id="recovery" class="landing" hidden>
-    <header class="brandbar"><img src="icons/icon-192.png" alt=""><span>KAIZEN</span><small>改善</small></header>
+  <section id="recovery" class="landing center" hidden>
+    <header class="landing-top"><div class="brandbar"><img src="icons/icon-192.png" alt=""><span>KAIZEN</span><small>改善</small></div></header>
     <div class="authcard card">
       <h2>Nouveau mot de passe</h2>
       <form id="recoveryForm">

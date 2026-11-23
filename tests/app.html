@@ -25,6 +25,7 @@ const type = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bu
 const confirms = [];
 window.confirm = (m) => (confirms.push(m), true);
 
+try { localStorage.clear(); } catch {} // the site remembers the last screen: start fresh
 const { client, helpers } = makeFake();
 window.__kaizenClient = client;
 const lastCmd = () => helpers.db.commands.at(-1);
@@ -138,9 +139,9 @@ try {
 
   // --- Sales
   click($('[data-view="sales"]')); await wait(50);
-  const salesText = $('#view').textContent.replace(/\s+/g, ' ');
-  check('ventes : remboursée exclue du total', /1 Ventes/.test(salesText) && /30,00 € Chiffre/.test(salesText), salesText.slice(0, 120));
-  check('ventes : marge', /20,00 € Marge/.test(salesText));
+  const salesText = $('#view').textContent.replace(/\s+/g, '');
+  check('ventes : remboursée exclue du total', /1Ventes/.test(salesText) && /30,00€Chiffre/.test(salesText), salesText.slice(0, 120));
+  check('ventes : marge', /20,00€Marge/.test(salesText), salesText.slice(0, 160));
   check('ventes : graphiques', $$('#view svg').length === 2);
 
   // --- More
@@ -171,6 +172,8 @@ try {
 const ok = results.filter((r) => r.ok).length;
 $('#report').textContent = `Site : ${ok}/${results.length}\n` + results.map((r) => `${r.ok ? 'PASS' : 'FAIL'} ${r.name}${r.extra ? ' — ' + r.extra : ''}`).join('\n');
 window.parent?.postMessage({ kaizenTests: { suite: 'Site web', results } }, '*');
+// Optional: lets a local test server collect the report (ignored elsewhere).
+fetch('/__report', { method: 'POST', body: JSON.stringify(results) }).catch(() => {});
 </script>
 </body>
 </html>

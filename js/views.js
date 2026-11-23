@@ -52,7 +52,13 @@ export function render() {
   if (!v || $('#app').hidden) return;
   if (S.view === 'auto' && S.dirty) return; // keep what the user is typing
   const html = { home, items, auto, sales, more }[S.view]?.() ?? '';
+  // Keep the cursor in the search box if an update arrives while typing.
+  const typing = document.activeElement?.id === 'search' ? document.activeElement.selectionStart : null;
   v.innerHTML = html;
+  if (typing != null && $('#search')) {
+    $('#search').focus();
+    $('#search').setSelectionRange(typing, typing);
+  }
   renderActionbar();
 }
 
@@ -203,7 +209,8 @@ function auto() {
   return `
     <h2 class="title">Automatisations</h2>
     <p class="muted">Les changements sont envoyés à ton PC, qui les applique sous 30 secondes.</p>${busy}
-    <form class="card section" data-form="schedule">
+    <div class="auto-grid">
+    <form class="card" data-form="schedule">
       ${sw('schOn', sch.enabled, '🔁 Republication planifiée')}
       <label>Heures (séparées par des virgules)<input id="schTimes" value="${esc((sch.times || []).join(', '))}" placeholder="12:30, 18:30, 21:00"></label>
       <div class="days">${DAYS.map(([d, l]) => `<label><input type="checkbox" data-day="${d}" ${(sch.days || []).includes(d) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
@@ -212,7 +219,7 @@ function auto() {
       <div class="btns"><button type="button" data-fill-times>Créneaux conseillés</button><button class="primary" type="submit">Enregistrer</button></div>
     </form>
 
-    <form class="card section" data-form="offers">
+    <form class="card" data-form="offers">
       ${sw('offAuto', off.auto, '✉️ Offres automatiques aux favoris')}
       <div class="inline">
         <label>Remise<select id="offMode"><option value="single" ${off.mode !== 'tiers' ? 'selected' : ''}>Unique</option><option value="tiers" ${off.mode === 'tiers' ? 'selected' : ''}>Par paliers</option></select></label>
@@ -225,7 +232,7 @@ function auto() {
       <div class="btns"><button class="primary" type="submit">Enregistrer</button></div>
     </form>
 
-    <form class="card section" data-form="autoMsg">
+    <form class="card" data-form="autoMsg">
       ${sw('amOn', am.enabled, '💬 Messages automatiques aux favoris')}
       <label>Modèles (séparés par une ligne ---), {titre} et {prix} remplacés<textarea id="amTpl" rows="7">${esc(joinBlocks(am.templates))}</textarea></label>
       <div class="inline">
@@ -235,7 +242,7 @@ function auto() {
       <div class="btns"><button class="primary" type="submit">Enregistrer</button></div>
     </form>
 
-    <form class="card section" data-form="priceDrop">
+    <form class="card" data-form="priceDrop">
       ${sw('pdOn', pd.enabled, '📉 Baisse de prix automatique')}
       <div class="inline">
         <label>Baisser de (%)<input id="pdPct" type="number" min="1" max="50" value="${pd.percent ?? 5}"></label>
@@ -246,7 +253,7 @@ function auto() {
       <div class="btns"><button type="button" data-act="priceDropNow">Lancer maintenant</button><button class="primary" type="submit">Enregistrer</button></div>
     </form>
 
-    <form class="card section" data-form="afterSale">
+    <form class="card" data-form="afterSale">
       ${sw('asThanks', as.thanks, '🙏 Message après chaque vente')}
       <textarea id="asTexts" rows="3">${esc(joinBlocks(as.thanksTexts))}</textarea>
       <div style="height:12px"></div>
@@ -255,7 +262,7 @@ function auto() {
       <div class="btns"><button class="primary" type="submit">Enregistrer</button></div>
     </form>
 
-    <form class="card section" data-form="safety">
+    <form class="card" data-form="safety">
       <h3>🛡️ Prudence</h3>
       <div class="inline">
         <label>Max republications / jour<input id="sfLimit" type="number" min="1" value="${s.dailyLimit ?? 40}"></label>
@@ -268,7 +275,8 @@ function auto() {
         <option value="keep" ${s.oldListing === 'keep' ? 'selected' : ''}>Gardée visible</option></select></label>
       <p class="warn">Plus les pauses sont courtes et les limites élevées, plus Vinted risque de limiter ton compte.</p>
       <div class="btns"><button class="primary" type="submit">Enregistrer</button></div>
-    </form>`;
+    </form>
+    </div>`;
 }
 
 const num = (id) => Number($('#' + id).value);
@@ -331,7 +339,7 @@ function sales() {
       ${withCost.length ? `<div class="stat"><div class="v">${money(margin)}</div><div class="l">Marge (${withCost.length} avec prix d'achat)</div></div>` : ''}
     </div>
     <div class="card section"><h3>Évolution</h3>
-      ${lineChart(days, 'views', '#e0263a', 'Vues')}${lineChart(days, 'favs', '#f5b84a', 'Favoris')}</div>
+      <div class="charts">${lineChart(days, 'views', '#c8282e', 'Vues')}${lineChart(days, 'favs', '#b8862b', 'Favoris')}</div></div>
     <div class="card section"><h3>Dernières ventes</h3>
       <ul class="list">${orders.slice(0, 40).map((o) => `<li>
         <img class="thumb" src="${esc(o.photo || '')}" alt="">
